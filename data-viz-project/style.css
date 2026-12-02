@@ -1,0 +1,142 @@
+/*page colors*/
+body {
+    background-color: #001207;
+    color: #ffffff;
+}
+
+
+.navbar-dark .navbar-nav .nav-link {
+    color: #ffffff;
+}
+
+/*masthead*/
+#masthead {
+    margin: 0 auto;
+    margin-bottom: 30px;
+    max-width: 1200px;
+    text-align: center;
+    
+}
+
+/*magazine title*/
+.mag-title {
+    font-family: "Cormorant Garamond", serif;
+    font-size: 5em;
+    font-weight: 700;
+    margin-bottom: 0;
+    margin-top: 20px;
+    line-height: 1;
+}
+
+/*magazine slogan*/
+.slogan {
+    font-family: "Cormorant Garamond", serif;
+    font-size: 1.3em;
+    font-style: italic;
+}
+
+/*navbar*/
+.navbar {
+    max-width: 1200px;
+    margin: 0 auto;
+    border-bottom: 2px solid #ffffff;
+    margin-bottom: 50px;
+}
+
+/*red "dying" in slogan*/
+.dying {
+    color: #BF0922;
+}
+
+/*navbar links*/
+.navbar-dark .navbar-nav .nav-link {
+    font-family: "Open Sans", sans-serif;
+    font-size: 0.85em;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 0 18px;
+}
+
+.navbar-dark .navbar-nav .nav-link:hover {
+    color: #BF0922;
+}
+
+/*article column: narrower width is easier to read*/
+.container {
+    max-width: 720px;
+}
+
+/*headline*/
+.headline {
+    font-family: "Cormorant Garamond", serif;
+    font-size: 3.5em;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+/*byline, date and source*/
+.byline,
+.byline-date,
+.source {
+    font-family: "Open Sans", sans-serif;
+    text-align: center;
+    margin-bottom: 4px;
+}
+
+.byline {
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+
+.byline-date,
+.source {
+    font-size: 0.9em;
+    opacity: 0.75;
+}
+
+.source {
+    margin-bottom: 40px;
+    padding-bottom: 30px;
+    border-bottom: 1px solid #ffffff;
+}
+
+/*links in the article*/
+.container a {
+    color: #ffffff;
+    text-decoration: underline;
+}
+
+.container a:hover {
+    color: #BF0922;
+}
+
+/*story text*/
+.story-text {
+    font-family: "Open Sans", sans-serif;
+    font-size: 1.1em;
+    line-height: 1.8;
+    margin-bottom: 1.5em;
+}
+
+/*footer*/
+.footer {
+    margin-top: 60px;
+    padding: 30px 0;
+    border-top: 1px solid #ffffff;
+    text-align: center;
+    font-family: "Open Sans", sans-serif;
+    font-size: 0.85em;
+    opacity: 0.75;
+}
+
+.footer p {
+    margin-bottom: 4px;
+}
+
+/*datawrapper charts*/
+iframe[id^="datawrapper-chart-"] {
+    display: block;
+    margin: 40px auto 50px;
+}
