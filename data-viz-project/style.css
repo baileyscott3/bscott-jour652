@@ -18,13 +18,40 @@ body {
     
 }
 
+.masthead-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.masthead-logo {
+    height: 90px;
+    width: auto;
+}
+
+/*phones: smaller logos and title so the row fits on one line*/
+@media (max-width: 576px) {
+    .masthead-title-row {
+        gap: 10px;
+    }
+
+    .masthead-logo {
+        height: 50px;
+    }
+
+    .masthead-title-row .mag-title {
+        font-size: 3em;
+    }
+}
+
 /*magazine title*/
 .mag-title {
     font-family: "Cormorant Garamond", serif;
     font-size: 5em;
     font-weight: 700;
     margin-bottom: 0;
-    margin-top: 20px;
     line-height: 1;
 }
 
@@ -40,7 +67,7 @@ body {
     max-width: 1200px;
     margin: 0 auto;
     border-bottom: 2px solid #ffffff;
-    margin-bottom: 50px;
+    margin-bottom: 20px;
 }
 
 /*red "dying" in slogan*/
@@ -57,6 +84,7 @@ body {
     padding: 0 18px;
 }
 
+/*change links to red on hover*/
 .navbar-dark .navbar-nav .nav-link:hover {
     color: #BF0922;
 }
@@ -73,18 +101,18 @@ body {
    How the pieces talk to each other:
    The script measures how far the reader has scrolled through the hero and writes it
    as a number from 0 to 1 into a CSS variable called --progress on .hero-scroll:
-     0 = the hero has just reached the top of the window (photo is a small framed box)
-     1 = the photo fills the whole screen
-   The rules below read var(--progress) to size the frame and the zoom. JavaScript never
+     0 = the hero has just reached the top of the window (photo zoomed in 1.15×)
+     1 = the photo has eased back to its normal zoom
+   The .hero-image rule below reads var(--progress) to set the zoom. JavaScript never
    sets sizes itself; it only changes that one number.
    ===================================================================== */
 
 /* 1. THE RUNWAY (the outer <section>)
    --progress defaults to 1 (full screen). If JavaScript is turned off or the script
    fails, the hero still shows as a normal full-screen image instead of getting
-   stuck as a small box. If you deleted this default, every calc() that uses --progress
-   would be invalid, so the clip-path and transform rules would be dropped: the photo would
-   show full-screen with no animation even when the script is running. */
+   stuck zoomed in. If you deleted this default, the calc() in the zoom would be invalid,
+   so the transform rule would be dropped. The photo would then show whole with no zoom
+   at all. */
 .hero-scroll {
     --progress: 1;
     position: relative;
@@ -95,7 +123,7 @@ body {
 /* The script adds the class "hero-ready" to <html> once it is running. Only then does the
    section grow into a tall runway. The 150% of screen height beyond the first screen is
    the scroll distance the animation plays over.
-   - Make it shorter (e.g. 150vh) and the frame grows faster, with less scrolling.
+   - Make it shorter (e.g. 150vh) and the zoom plays faster, with less scrolling.
    - Make it 100vh and the runway disappears: the sticky panel has nowhere to stick, and
      the hero scrolls away before the animation can play.
    This only applies with the class, so a reader without JS never has to scroll through
@@ -110,8 +138,8 @@ body {
    panel's bottom, the panel lets go and scrolls up with the page, and the story follows.
    - Sticky only works if no ancestor has overflow: hidden/auto. If you ever wrap the hero
      in a <div> with overflow: hidden, the pinning silently stops working.
-   - overflow: hidden here clips the oversized, zoomed photo. Without it, the photo
-     (more than 1.7 screens wide) would spill sideways and add a horizontal scrollbar.
+   - overflow: hidden here clips the photo while it's zoomed in (1.15×) at the start of
+     the scroll. Without it, the enlarged photo could spill past the screen edges.
    - display: flex with align-items/justify-content: center keeps the headline in the exact
      middle of the screen at every step of the animation. */
 .hero-sticky {
@@ -129,15 +157,11 @@ body {
 
 /* 3. THE FRAME
    Absolutely positioned to cover the whole sticky panel (top/right/bottom/left: 0).
-   clip-path: inset() hides everything outside a rounded rectangle. The insets shrink as
-   --progress goes 0 → 1:
-     progress 0: 14% hidden top and bottom, 22% left and right, corners rounded 28px
-     progress 1: 0% hidden, square corners (full screen)
-   Clipping instead of resizing the box means the photo underneath never moves or
-   rescales because of the frame, so the coastline stays centered while the window
-   grows around it.
-   If you removed clip-path, the photo would be full-screen from the start; the zoom
-   would still play, but there would be no growing window. */
+   It always shows the photo at the full width and height of the screen.
+   Don't add a clip-path here to hide part of the frame: while the hero is still scrolling
+   up toward the top of the window, the hidden part shows as a dark bar along the bottom
+   of the screen.
+   overflow: hidden keeps the zoomed-in photo inside the frame. */
 .hero-frame {
     position: absolute;
     top: 0;
@@ -145,39 +169,31 @@ body {
     bottom: 0;
     left: 0;
     overflow: hidden;
-    background-color: #0b2a17;   /* dark green shows while the photo is still loading */
-    clip-path: inset(
-        calc((1 - var(--progress)) * 14%)
-        calc((1 - var(--progress)) * 22%)
-        round calc((1 - var(--progress)) * 28px)
-    );
+    background-color: #001207;   /* same as the page background: fills the bars beside the photo
+                                    and shows while the photo is still loading */
 }
 
-/* THE PHOTO, zoomed in and centered on the coastline.
-   - left: 50% / top: 50% put the photo's top-left corner at the center of the screen.
-   - translate(-40%, -55%) then shifts it back by 40% of its own width and 55% of its own
-     height. The point 40% across and 55% down the photo is where the coastline meets
-     the red band, so that point lands in the middle of the screen. Change these two
-     numbers to center a different spot.
-   - width: max(170vw, 255vh) sets the zoom. 170vw is 1.7× the screen width; 255vh is
-     1.7× the screen height times the photo's 1.5 aspect ratio. Taking whichever is bigger
-     guarantees the photo covers the screen on wide monitors and tall phones alike.
-     Shrink it below about 140vw / 210vh and dark gaps appear at the edges.
-   - scale() adds a gentle extra zoom that eases out as the frame grows (1.15× at
-     progress 0 down to 1× at progress 1), so the photo seems to pull back as the
-     window opens. transform-origin is the same 40% 55% point, so the zoom happens around
-     the coastline and doesn't drift it off-center.
-   - max-width: none overrides any "images can't be wider than their box" rule. Without it
-     the photo could be squeezed back to the screen width and the zoom would be lost. */
+/* THE PHOTO, shown whole.
+   - The image fills the frame box (top/right/bottom/left: 0, width and height 100%).
+   - object-fit: contain scales the photo to fit entirely inside the box without cropping or
+     stretching it. If the screen is a different shape from the photo, the leftover space
+     shows the frame's background color as bars at the sides or top and bottom. Use "cover"
+     instead to fill the screen edge to edge, though that crops the photo.
+   - scale() adds a gentle zoom that eases out as you scroll: 1.15× at progress 0 down
+     to 1× at progress 1. Only at the end of the zoom is the whole photo visible; set both
+     numbers to 1 (scale(1)) if you want it whole from the start.
+   - transform-origin: center makes the zoom happen around the middle of the screen. */
 .hero-image {
     position: absolute;
-    left: 50%;
-    top: 50%;
-    width: max(170vw, 255vh);
-    max-width: none;
-    height: auto;
-    transform-origin: 40% 55%;
-    transform: translate(-40%, -55%) scale(calc(1.15 - 0.15 * var(--progress)));
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform-origin: center;
+    transform: scale(calc(1.15 - 0.15 * var(--progress)));
 }
 
 /* THE OVERLAY: darkens the photo for legible white text.
@@ -207,6 +223,23 @@ body {
     position: relative;
     z-index: 1;
     width: 100%;
+}
+
+/* PHOTO CREDIT in the bottom-left corner of the hero.
+   position: absolute places it relative to .hero-sticky (the nearest positioned parent), so
+   left/bottom measure from the corner of the screen-sized panel, not the whole page.
+   z-index: 1 keeps it above the photo, the same way .hero-text works.
+   margin: 0 removes Bootstrap's default space under paragraphs, so bottom: 12px is exact. */
+.hero-caption {
+    position: absolute;
+    left: 15px;
+    bottom: 12px;
+    z-index: 1;
+    margin: 0;
+    font-family: "Open Sans", sans-serif;
+    font-size: 0.75em;
+    opacity: 0.8;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);  /* keeps it readable over bright snow */
 }
 
 /* Readers who've set "reduce motion" in their operating system get no scroll animation:
@@ -279,6 +312,18 @@ body {
     margin-bottom: 1.5em;
 }
 
+/*stylized first letter*/
+
+.first-letter {
+    font-family: "Cormorant Garamond", serif;
+    float: left;
+    font-size: 4em;            
+    line-height: 0.75;         
+    margin: 0.08em 0.1em 0 0;
+    font-weight: 200;
+    color: #BF0922;
+}
+
 /*footer*/
 .footer {
     margin-top: 60px;
@@ -294,10 +339,260 @@ body {
     margin-bottom: 4px;
 }
 
+/*section dividers in the story*/
+.story-divider {
+    border: 0;
+    border-top: 1px solid #ffffff;
+}
+
+/*pull quotes*/
+.pull-quote {
+    margin: 40px 0 40px 30px;
+    padding-left: 20px;
+    border-left: 4px solid #BF0922;
+}
+
+.pull-quote p {
+    font-family: "Cormorant Garamond", serif;
+    font-size: 1.9em;
+    font-style: italic;
+    font-weight: 600;
+    line-height: 1.25;
+    margin-bottom: 10px;
+}
+
+.pull-quote cite {
+    display: block;
+    font-family: "Open Sans", sans-serif;
+    font-size: 0.8em;
+    font-style: normal;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    opacity: 0.75;
+}
+
+
+/*story figures: images in the story, sized to match the Datawrapper charts*/
+.story-figure {
+    width: min(880px, calc(100vw - 30px));
+    margin: 40px 0 50px 50%;
+    transform: translateX(-50%);
+}
+
+/*the image fills the figure's width; height: auto keeps its proportions*/
+.story-image {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/*source line under the image*/
+.story-caption {
+    font-family: "Open Sans", sans-serif;
+    font-size: 0.8em;
+    opacity: 0.75;
+    margin-top: 8px;
+}
+
 /*datawrapper charts*/
 iframe[id^="datawrapper-chart-"] {
     display: block;
     width: min(880px, calc(100vw - 30px)) !important;
     margin: 40px 0 50px 50%;
     transform: translateX(-50%);
+}
+
+/* =====================================================================
+   SLIDESHOW (full-screen tsunami photos)
+   HTML: the <section class="slideshow"> in the story. Script: bottom of index.html.
+   The script only moves the class "is-active" from slide to slide; everything you
+   see (which photo shows, the fade, the dots) is controlled here.
+   ===================================================================== */
+
+/* Stops the full-width slideshow from adding a sideways scrollbar. 100vw includes the
+   width of the vertical scrollbar on Windows, so a 100vw-wide box is a few pixels wider
+   than the visible page. Set on <html>, this applies to the browser window itself, so
+   it doesn't break the sticky hero (an overflow rule on a wrapper element would). */
+html {
+    overflow-x: hidden;
+}
+
+/* The slideshow breaks out of the 720px text column to fill the whole screen.
+   - width: 100vw makes it the full width of the window.
+   - margin-left: calc(50% - 50vw) pulls it left from the column's edge to the window's
+     edge: 50% is half the column, 50vw is half the window.
+   - height: 100svh is one full screen on phones, ignoring the browser toolbar; older
+     browsers skip it and use the 100vh line above it.
+   - position: relative makes it the reference box for the slides, arrows and dots,
+     which are all positioned inside it. */
+.slideshow {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    height: 100svh;
+    margin: 50px 0 50px calc(50% - 50vw);
+    background-color: #000;
+    overflow: hidden;
+}
+
+/* Keyboard users who tab to the slideshow see a red outline showing it's selected. */
+.slideshow:focus-visible {
+    outline: 3px solid #BF0922;
+    outline-offset: -3px;
+}
+
+/* Every slide sits in the same spot, stacked on top of each other, and is hidden.
+   visibility: hidden also hides it from screen readers and the tab key. Its transition
+   waits 0.6s (until the fade-out is done) before hiding, so the old photo fades out
+   instead of vanishing. */
+.slide {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    margin: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.6s ease, visibility 0s linear 0.6s;
+}
+
+/* The current slide: fully visible, fading in over 0.6s. */
+.slide.is-active {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.6s ease;
+}
+
+/* object-fit: contain shows the whole photo without cropping it, adding black bars
+   if the photo's shape doesn't match the screen. Use "cover" instead to fill the
+   screen edge to edge, though that cuts off parts of the photo. */
+.slide img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* Caption across the bottom of the photo, on a dark fade so the white text is readable
+   over any photo. Right padding leaves room for the dots. */
+.slide-caption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 60px 160px 24px 24px;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.8));
+    font-family: "Open Sans", sans-serif;
+    font-size: 0.95em;
+}
+
+/* Photo credit on its own line, smaller and in capitals. */
+.slide-credit {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    opacity: 0.75;
+}
+
+/* Previous/next arrows: round dark buttons centered vertically on each side.
+   z-index: 2 keeps them above the slides; without it they'd be hidden behind the photo. */
+.slide-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    width: 52px;
+    height: 52px;
+    border: 0;
+    border-radius: 50%;
+    background-color: rgba(0, 0, 0, 0.5);
+    color: #fff;
+    font-size: 1.4em;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.slide-btn:hover,
+.slide-btn:focus-visible {
+    background-color: #BF0922;
+    outline: none;
+}
+
+.slide-prev {
+    left: 16px;
+}
+
+.slide-next {
+    right: 16px;
+}
+
+/* Dots in the bottom-right corner, one per slide (the script creates them). */
+.slide-dots {
+    position: absolute;
+    right: 24px;
+    bottom: 28px;
+    z-index: 2;
+    display: flex;
+    gap: 10px;
+}
+
+.slide-dot {
+    width: 12px;
+    height: 12px;
+    padding: 0;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+}
+
+/* The current slide's dot is filled in. */
+.slide-dot.is-active {
+    background-color: #fff;
+}
+
+/* "1 / 4" counter in the top-left corner. */
+.slide-count {
+    position: absolute;
+    top: 16px;
+    left: 24px;
+    z-index: 2;
+    margin: 0;
+    font-family: "Open Sans", sans-serif;
+    font-size: 0.8em;
+    letter-spacing: 0.1em;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+/* Phones: smaller arrows, and the caption makes room for the dots below it instead of
+   beside it. */
+@media (max-width: 576px) {
+    .slide-btn {
+        width: 40px;
+        height: 40px;
+        font-size: 1.1em;
+    }
+
+    .slide-caption {
+        padding: 50px 16px 52px 16px;
+        font-size: 0.85em;
+    }
+
+    .slide-dots {
+        right: auto;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 18px;
+    }
+}
+
+/* Readers who've turned on "reduce motion" get an instant switch instead of a fade. */
+@media (prefers-reduced-motion: reduce) {
+    .slide,
+    .slide.is-active {
+        transition: none;
+    }
 }
