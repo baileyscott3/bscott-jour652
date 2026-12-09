@@ -67,17 +67,76 @@
     <!-- Navbar end -->
 
 
+    <!-- Hero start
+         A scroll-driven hero: the photo starts as a framed window and grows to fill the whole
+         screen as the reader scrolls. The headline stays centered the whole time. Then the
+         hero scrolls away and the story begins.
+         Four nested pieces make this work (styles are in style.css under "scroll hero"; the
+         scrolling logic is in the <script> at the bottom of this file):
+
+         1. .hero-scroll (the outer <section>) is a tall "runway", 250% of the screen height.
+            Its extra height is the distance the reader scrolls while the animation plays.
+            Without it there is nothing to scroll through: the hero would be one screen tall
+            and scroll away immediately, so the animation would never be seen.
+
+         2. .hero-sticky is exactly one screen tall and uses position: sticky. While the reader
+            scrolls through the runway, it stays pinned to the top of the window. If you
+            removed it, the photo and the headline would scroll off the page like normal
+            content, so you would see the image growing while it slid out of view.
+
+         3. .hero-frame holds the photo and the overlay. The script shrinks and grows its
+            visible window (a CSS clip-path) from a framed box to the full screen. If you
+            removed it, the photo would sit full-screen from the start with no growing effect,
+            and the overlay below would have no box to sit in.
+
+         4. .hero-text holds the headline and byline. It is a sibling of .hero-frame, not
+            inside it, so the clipping never cuts off the words. If you moved it inside
+            .hero-frame, the edges of a long headline would be clipped while the frame
+            is small.
+    -->
+    <section class="hero-scroll" id="hero-scroll">
+        <div class="hero-sticky">
+
+            <div class="hero-frame">
+                <!-- The photo: images/hero.jpg is images/pnw.jpg with the Pacific coast tinted red.
+                     The alt text describes the image for screen readers. If you deleted this <img>,
+                     the frame would be an empty dark box. -->
+                <img class="hero-image" src="images/hero.jpg"
+                     alt="Satellite photo of the Pacific Northwest coast with the coastline highlighted in red">
+
+                <!-- A dark, semi-transparent layer over the photo so the white headline stays
+                     readable. aria-hidden tells screen readers to skip it because it's only
+                     decoration. If you removed it, the headline would be hard to read over
+                     the bright snow and ocean. -->
+                <div class="hero-overlay" aria-hidden="true"></div>
+            </div>
+
+            <!-- Bootstrap template classes: text-center centers the text, px-4 keeps it off the
+                 screen edges on phones, and col-lg-8 mx-auto limits the text block to 8 of 12
+                 columns on large screens and centers it horizontally. -->
+            <div class="hero-text text-center px-4">
+                <div class="col-lg-8 mx-auto">
+
+                    <!-- Headline -->
+                    <h1 class="headline display-4 font-weight-bold">The Really Big One</h1>
+
+                    <!-- Byline -->
+                    <p class="byline lead">By Kathryn Schulz</p>
+                    <p class="byline-date">July 20, 2015</p>
+
+                </div>
+            </div>
+
+        </div>
+    </section>
+    <!-- Hero end -->
+
+
     <div class="container">
 
-        <!-- Headline -->
-        <h1 class="headline">The Really Big One</h1>
-
-        <!-- Byline -->
-        <p class="byline">By Kathryn Schulz</p>
-        <p class="byline-date">July 20, 2015</p>
         <p class="source">Originally published in <a href="https://www.newyorker.com/magazine/2015/07/20/the-really-big-one">The New Yorker</a></p>
 
-        <!-- Article text: paste one paragraph per <p> tag -->
+        <!-- Article text -->
         <div class="story">
             <p class="story-text">When the 2011 earthquake and tsunami struck Tohoku, Japan, Chris Goldfinger was two hundred miles away, in the city of Kashiwa, at an international meeting on seismology. As the shaking started, everyone in the room began to laugh. Earthquakes are common in Japan—that one was the third of the week—and the participants were, after all, at a seismology conference. Then everyone in the room checked the time.</p>
             <p class="story-text">Seismologists know that how long an earthquake lasts is a decent proxy for its magnitude. The 1989 earthquake in Loma Prieta, California, which killed sixty-three people and caused six billion dollars’ worth of damage, lasted about fifteen seconds and had a magnitude of 6.9. A thirty-second earthquake generally has a magnitude in the mid-sevens. A minute-long quake is in the high sevens, a two-minute quake has entered the eights, and a three-minute quake is in the high eights. By four minutes, an earthquake has hit magnitude 9.0.</p>
@@ -154,5 +213,159 @@
     <script src="https://code.jquery.com/jquery-3.2.1.slim.min.js" integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js" integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q" crossorigin="anonymous"></script>
     <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js" integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl" crossorigin="anonymous"></script>
+
+    <!-- Scroll-driven hero animation. This script sits at the bottom of <body> so the hero's HTML
+         already exists when it runs. If you moved it into <head>, it would run before the
+         hero existed, find nothing, and stop. The hero would then just show full-screen with
+         no animation. -->
+    <script>
+        /* =====================================================================
+           Scroll hero script
+           Grows the hero photo from a framed window to the full screen as the reader scrolls.
+
+           This script does exactly one job: it works out how far the reader has scrolled through
+           the hero (as a number from 0 to 1) and stores it in the CSS variable --progress. Every
+           visual change (frame size, rounded corners, zoom) is done in style.css by reading that
+           variable. To change how the effect looks, edit style.css; to change when it happens,
+           edit the settings below.
+
+           Depends on (in index.html):
+             <section id="hero-scroll">  the tall runway; its id is how this script finds it
+               .hero-sticky              the panel that stays pinned while you scroll
+           If the section or its id is missing, this script stops right away (see "Find the hero"
+           below). The page still works, with a plain full-screen hero and no animation.
+           ===================================================================== */
+
+        // Wrapping everything in a function that runs immediately keeps these variable names
+        // private. Without the wrapper, names like "hero" would become global variables and could
+        // clash with other scripts on the page, such as the Datawrapper embed code.
+        (function () {
+            'use strict'; // makes the browser report mistakes (like misspelled variables) as errors instead of ignoring them
+
+            /* ---- Settings ---------------------------------------------------- */
+
+            // Share of the scroll distance spent growing the frame. At 0.6 the photo reaches
+            // full screen 60% of the way through the runway, then stays full screen for the rest,
+            // so it fills the screen for a moment before the story arrives. At 1 it would reach
+            // full screen at the exact moment it starts scrolling away. At 0 it would jump
+            // straight to full screen (and the calculation below would divide by zero).
+            var GROW_PORTION = 0.6;
+
+            /* ---- Find the hero ----------------------------------------------- */
+
+            var hero = document.getElementById('hero-scroll');
+
+            // If the hero isn't on the page (deleted, id renamed, or this script was loaded on a
+            // different page), stop now. Without this check, the code below would throw an error
+            // the first time it touched "hero", and nothing after it would run.
+            if (!hero) {
+                return;
+            }
+
+            // Respect the "reduce motion" setting in the reader's operating system. People who
+            // get motion sickness from animations turn this on. matchMedia asks the browser the
+            // same question as the @media (prefers-reduced-motion) rule in style.css.
+            var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+            /* ---- Turning the effect on and off ------------------------------- */
+
+            function enable() {
+                // This class makes style.css stretch the hero into its tall 250vh runway. It's
+                // added here, not written into the HTML, so readers without JavaScript never get
+                // a tall, empty runway with nothing animating in it.
+                document.documentElement.classList.add('hero-ready');
+                update();
+            }
+
+            function disable() {
+                // Reverse of enable(): remove the runway and show the photo at full size.
+                document.documentElement.classList.remove('hero-ready');
+                hero.style.setProperty('--progress', '1');
+            }
+
+            /* ---- The core calculation ---------------------------------------- */
+
+            function update() {
+                // getBoundingClientRect() gives the section's position relative to the visible
+                // window. rect.top is 0 when the section's top touches the top of the window,
+                // and negative once it has scrolled past.
+                var rect = hero.getBoundingClientRect();
+
+                // How far the sticky panel can travel inside the runway: the runway's height minus
+                // one screen (the panel itself). With a 250vh runway that's 150vh of scrolling.
+                // If the runway were only one screen tall this would be 0, so we bail out rather
+                // than divide by zero.
+                var scrollable = hero.offsetHeight - window.innerHeight;
+                if (scrollable <= 0) {
+                    hero.style.setProperty('--progress', '1');
+                    return;
+                }
+
+                // How far into the runway we are, as a share: 0 at the start, 1 at the end.
+                // -rect.top flips the negative number into "pixels scrolled past the top".
+                var scrolled = -rect.top / scrollable;
+
+                // Spread the growth over the first GROW_PORTION of the runway, then clamp the
+                // result between 0 and 1. Without the clamp, --progress would go negative above
+                // the hero (inset bigger than 50% makes the frame vanish) and above 1 below it
+                // (negative insets and an image zoomed out past the screen edges).
+                var progress = Math.min(Math.max(scrolled / GROW_PORTION, 0), 1);
+
+                // Hand the number to CSS. toFixed(4) rounds it, so the browser isn't asked to
+                // restyle for meaninglessly tiny changes.
+                hero.style.setProperty('--progress', progress.toFixed(4));
+            }
+
+            /* ---- Running update() at the right times ------------------------- */
+
+            // Scroll events can fire many times per screen refresh. Rather than recalculating on
+            // every one, we ask the browser to run update() once, just before it next draws the
+            // screen (requestAnimationFrame). "ticking" remembers that a run is already booked,
+            // so extra scroll events in the same frame are ignored. Without this, the work
+            // would be repeated needlessly and could make scrolling stutter on slower phones.
+            var ticking = false;
+
+            function onScroll() {
+                if (ticking || reduceMotion.matches) {
+                    return;
+                }
+                ticking = true;
+                window.requestAnimationFrame(function () {
+                    update();
+                    ticking = false;
+                });
+            }
+
+            // { passive: true } promises the browser we'll never cancel scrolling from this
+            // listener, so it can scroll smoothly without waiting for our code to finish.
+            window.addEventListener('scroll', onScroll, { passive: true });
+
+            // Resizing the window or rotating a phone changes the screen height, which changes
+            // both the runway's pixel height and how far there is to scroll. Recalculate then too.
+            // Without this, the frame could get stuck partly open after a rotation until the
+            // next scroll.
+            window.addEventListener('resize', onScroll);
+
+            // If the reader switches "reduce motion" on or off while the page is open, follow it.
+            // (Older Safari only supports addListener, so we fall back to it.)
+            function onMotionPreferenceChange() {
+                if (reduceMotion.matches) {
+                    disable();
+                } else {
+                    enable();
+                }
+            }
+            if (reduceMotion.addEventListener) {
+                reduceMotion.addEventListener('change', onMotionPreferenceChange);
+            } else if (reduceMotion.addListener) {
+                reduceMotion.addListener(onMotionPreferenceChange);
+            }
+
+            // Start-up: set the correct state immediately, so a reader who reloads halfway down
+            // the page (browsers restore the scroll position) sees the right frame size instead
+            // of the default until their first scroll.
+            onMotionPreferenceChange();
+        })();
+    </script>
 </body>
 </html>

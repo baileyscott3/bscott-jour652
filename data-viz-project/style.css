@@ -66,13 +66,172 @@ body {
     max-width: 720px;
 }
 
+/* =====================================================================
+   SCROLL HERO
+   The HTML is under "Hero start" in index.html, and the scrolling logic is in the <script> at the bottom of index.html.
+
+   How the pieces talk to each other:
+   The script measures how far the reader has scrolled through the hero and writes it
+   as a number from 0 to 1 into a CSS variable called --progress on .hero-scroll:
+     0 = the hero has just reached the top of the window (photo is a small framed box)
+     1 = the photo fills the whole screen
+   The rules below read var(--progress) to size the frame and the zoom. JavaScript never
+   sets sizes itself; it only changes that one number.
+   ===================================================================== */
+
+/* 1. THE RUNWAY (the outer <section>)
+   --progress defaults to 1 (full screen). If JavaScript is turned off or the script
+   fails, the hero still shows as a normal full-screen image instead of getting
+   stuck as a small box. If you deleted this default, every calc() that uses --progress
+   would be invalid, so the clip-path and transform rules would be dropped: the photo would
+   show full-screen with no animation even when the script is running. */
+.hero-scroll {
+    --progress: 1;
+    position: relative;
+    height: 100vh;            /* without JS: one screen tall, so it behaves like a plain hero */
+    margin-bottom: 40px;      /* space between the hero and the "Originally published" line */
+}
+
+/* The script adds the class "hero-ready" to <html> once it is running. Only then does the
+   section grow into a tall runway. The 150% of screen height beyond the first screen is
+   the scroll distance the animation plays over.
+   - Make it shorter (e.g. 150vh) and the frame grows faster, with less scrolling.
+   - Make it 100vh and the runway disappears: the sticky panel has nowhere to stick, and
+     the hero scrolls away before the animation can play.
+   This only applies with the class, so a reader without JS never has to scroll through
+   empty runway. */
+.hero-ready .hero-scroll {
+    height: 250vh;
+}
+
+/* 2. THE STICKY PANEL
+   position: sticky + top: 0 pins this one-screen panel to the top of the window while
+   its parent (the runway) is still on screen. When the runway's bottom edge reaches the
+   panel's bottom, the panel lets go and scrolls up with the page, and the story follows.
+   - Sticky only works if no ancestor has overflow: hidden/auto. If you ever wrap the hero
+     in a <div> with overflow: hidden, the pinning silently stops working.
+   - overflow: hidden here clips the oversized, zoomed photo. Without it, the photo
+     (more than 1.7 screens wide) would spill sideways and add a horizontal scrollbar.
+   - display: flex with align-items/justify-content: center keeps the headline in the exact
+     middle of the screen at every step of the animation. */
+.hero-sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;  /* phones: "small viewport height" ignores the browser toolbar, so the
+                        panel doesn't jump as the toolbar hides. Older browsers that don't
+                        understand svh ignore this line and keep the 100vh above. */
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 3. THE FRAME
+   Absolutely positioned to cover the whole sticky panel (top/right/bottom/left: 0).
+   clip-path: inset() hides everything outside a rounded rectangle. The insets shrink as
+   --progress goes 0 → 1:
+     progress 0: 14% hidden top and bottom, 22% left and right, corners rounded 28px
+     progress 1: 0% hidden, square corners (full screen)
+   Clipping instead of resizing the box means the photo underneath never moves or
+   rescales because of the frame, so the coastline stays centered while the window
+   grows around it.
+   If you removed clip-path, the photo would be full-screen from the start; the zoom
+   would still play, but there would be no growing window. */
+.hero-frame {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    overflow: hidden;
+    background-color: #0b2a17;   /* dark green shows while the photo is still loading */
+    clip-path: inset(
+        calc((1 - var(--progress)) * 14%)
+        calc((1 - var(--progress)) * 22%)
+        round calc((1 - var(--progress)) * 28px)
+    );
+}
+
+/* THE PHOTO, zoomed in and centered on the coastline.
+   - left: 50% / top: 50% put the photo's top-left corner at the center of the screen.
+   - translate(-40%, -55%) then shifts it back by 40% of its own width and 55% of its own
+     height. The point 40% across and 55% down the photo is where the coastline meets
+     the red band, so that point lands in the middle of the screen. Change these two
+     numbers to center a different spot.
+   - width: max(170vw, 255vh) sets the zoom. 170vw is 1.7× the screen width; 255vh is
+     1.7× the screen height times the photo's 1.5 aspect ratio. Taking whichever is bigger
+     guarantees the photo covers the screen on wide monitors and tall phones alike.
+     Shrink it below about 140vw / 210vh and dark gaps appear at the edges.
+   - scale() adds a gentle extra zoom that eases out as the frame grows (1.15× at
+     progress 0 down to 1× at progress 1), so the photo seems to pull back as the
+     window opens. transform-origin is the same 40% 55% point, so the zoom happens around
+     the coastline and doesn't drift it off-center.
+   - max-width: none overrides any "images can't be wider than their box" rule. Without it
+     the photo could be squeezed back to the screen width and the zoom would be lost. */
+.hero-image {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(170vw, 255vh);
+    max-width: none;
+    height: auto;
+    transform-origin: 40% 55%;
+    transform: translate(-40%, -55%) scale(calc(1.15 - 0.15 * var(--progress)));
+}
+
+/* THE OVERLAY: darkens the photo for legible white text.
+   The radial gradient is darkest right behind the headline in the center. The linear
+   gradient darkens the bottom into the page's background color (#001207), so the bottom
+   edge blends into the page instead of ending in a hard line as the hero scrolls away.
+   Delete this rule (or the overlay div) and the headline sits directly on bright snow and
+   ocean, which is hard to read. */
+.hero-overlay {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background:
+        radial-gradient(ellipse at center, rgba(0, 18, 7, 0.55) 0%, rgba(0, 18, 7, 0.15) 65%),
+        linear-gradient(to bottom, rgba(0, 18, 7, 0) 60%, rgba(0, 18, 7, 0.85) 100%);
+}
+
+/* 4. THE HEADLINE BLOCK
+   position: relative + z-index: 1 lifts the text above the absolutely positioned frame.
+   Without them, the browser paints positioned elements (the frame) on top of normal ones
+   (the text), so the photo would cover the headline completely.
+   width: 100% lets Bootstrap's col-lg-8 mx-auto measure its 8 columns against the full
+   screen width; without it, the flex panel would shrink the block to fit the text. */
+.hero-text {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+}
+
+/* Readers who've set "reduce motion" in their operating system get no scroll animation:
+   the runway goes back to one screen and the photo is simply full-screen. The script
+   checks the same setting and stays off, so the two never disagree. */
+@media (prefers-reduced-motion: reduce) {
+    .hero-ready .hero-scroll {
+        height: 100vh;
+    }
+}
+
 /*headline*/
 .headline {
     font-family: "Cormorant Garamond", serif;
-    font-size: 3.5em;
+    font-size: 5em;
     font-weight: 700;
     text-align: center;
     margin-bottom: 20px;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+@media (max-width: 576px) {
+    .headline {
+        font-size: 3em;
+    }
 }
 
 /*byline, date and source*/
@@ -138,5 +297,7 @@ body {
 /*datawrapper charts*/
 iframe[id^="datawrapper-chart-"] {
     display: block;
-    margin: 40px auto 50px;
+    width: min(880px, calc(100vw - 30px)) !important;
+    margin: 40px 0 50px 50%;
+    transform: translateX(-50%);
 }
